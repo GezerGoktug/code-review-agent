@@ -2,7 +2,7 @@ import dotenv from "dotenv"
 import express from "express"
 import cookieParser from "cookie-parser"
 import cors from "cors"
-// import router from "./routes";
+import webhookRouter from "./routes/webhook.route";
 
 dotenv.config();
 
@@ -13,7 +13,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(cors());
 
-// app.use("/api", router)
+app.use("/api", webhookRouter);
 
 app.get("/health", async (req, res) => {
     res.json({ message: "Server succesfully running" }).status(200);
