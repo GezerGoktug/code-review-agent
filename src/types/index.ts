@@ -1,7 +1,7 @@
 export type SecurityTool = 'semgrep' | 'gitleaks';
 
-export interface IAgentPayload {
-tool: SecurityTool;
+export interface SecurityFindingsContextItem {
+  tool: SecurityTool;
   filePath: string;
   ruleId: string;
   message: string;
@@ -10,7 +10,7 @@ tool: SecurityTool;
   functionName?: string | null;
 }
 
-export interface ISemgrepResult {
+export interface SemgrepResult {
   check_id: string;
   path: string;
   start: { line: number; col: number; offset: number };
@@ -26,7 +26,7 @@ export interface ISemgrepResult {
   };
 }
 
-export interface IGitleaksResult {
+export interface GitleaksResult {
   ruleId?: string;
   RuleID?: string;
   message?: {
@@ -47,13 +47,47 @@ export interface IGitleaksResult {
 
 export type PullRequestAction = 'opened' | 'synchronize' | 'reopened' | 'closed';
 
-export interface IGithubWebhookPayload {
+export interface GithubWebhookPayload {
   action: PullRequestAction;
   pr_number: number;
   repo_name: string;
   pr_title: string;
   head_ref: string;
+  base_ref: string;
   diff_content: string;
-  semgrep_results?: ISemgrepResult[];
-  gitleaks_results?: IGitleaksResult[];
+  semgrep_results?: SemgrepResult[];
+  gitleaks_results?: GitleaksResult[];
+}
+
+export type EditType = "added" | "modified" | "deleted" | "renamed";
+export type SupportedLanguage = "java" | "python" | "javascript" | "other";
+
+export interface HunkContextItem {
+  filePath: string;
+  language: SupportedLanguage;
+  editType: EditType;
+  functionName: string;
+  startLine: number;
+  endLine: number;
+  diffText: string;
+  scopeCode: string;
+  hasAddition: boolean;
+  tokens: number;
+}
+
+export interface FileContextGroup {
+  filePath: string;
+  language: SupportedLanguage;
+  editType: EditType;
+  hunkContexts: HunkContextItem[];
+  totalTokens: number;
+}
+
+export interface LlmContextPipelineResult {
+  isLargePr: boolean;
+  totalEstimatedTokens: number;
+  includedContext: HunkContextItem[];
+  skippedFileNames: string[];
+  droppedFileNames: string[];
+  deletedFileNames: string[];
 }

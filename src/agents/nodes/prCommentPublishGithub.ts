@@ -1,9 +1,7 @@
-import { IGraphState } from "../workflow";
+import { GraphStateType } from "../workflow";
 
 class PrCommentPublishGithub {
-    public static async callNode(state: IGraphState) {
-
-
+    public static async callNode(state: GraphStateType) {
         return {
             messages: [],
         };

@@ -4,67 +4,47 @@ import SecurityAgent from "./sub-agents/securityAgent";
 import RefactorAgent from "./sub-agents/refactorAgent";
 import ReviewCoordinatorAgent from "./sub-agents/reviewCoordinatorAgent";
 import PrCommentPublishGithub from "./nodes/prCommentPublishGithub";
-import PrepareAgentPayloads from "./nodes/prepareAgentPayloads";
+import BuildAgentContext from "./nodes/buildAgentContext/buildAgentContext";
+import { GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
 
-export interface IGraphState {
-    messages: BaseMessage[]
-}
+const initializeGraphState = () => Annotation.Root({
+    payload: Annotation<GithubWebhookPayload | undefined>({
+        reducer: (left: GithubWebhookPayload | undefined, right: GithubWebhookPayload | undefined) => right,
+        default: () => undefined
+    }),
+    llmContext: Annotation<LlmContextPipelineResult | undefined>({
+        reducer: (left: LlmContextPipelineResult | undefined, right: LlmContextPipelineResult | undefined) => right,
+        default: () => undefined
+    }),
+    securityFindingsContext: Annotation<SecurityFindingsContextItem[]>({
+        reducer: (left: SecurityFindingsContextItem[], right: SecurityFindingsContextItem[]) => right,
+        default: () => []
+    }),
+});
+
+
+export type GraphStateType = ReturnType<typeof initializeGraphState>["State"];
 
 class Workflow {
-
     private workflow: any = null;
 
-    private GraphState: AnnotationRoot<{
-        messages: BinaryOperatorAggregate<BaseMessage[], BaseMessage[]>;
-    }>;
-    constructor() {
-        this.GraphState = Annotation.Root({
-            messages: Annotation<BaseMessage[]>({
-                reducer: (left: BaseMessage[], right: BaseMessage | BaseMessage[]) => {
-                    const rightArr = Array.isArray(right) ? right : [right];
-
-                    if (rightArr.length === 0) {
-                        return left;
-                    }
-
-                    const editedRightArr = rightArr.map(msg => {
-                        if (msg.type === "tool" || msg.type === "system") {
-                            return msg;
-                        }
-                        if (msg.additional_kwargs && msg.additional_kwargs.createdAt) {
-                            return msg;
-                        }
-
-                        msg.additional_kwargs = {
-                            ...msg.additional_kwargs,
-                            createdAt: new Date().toISOString()
-                        };
-
-                        return msg;
-                    });
-
-
-                    return left.concat(editedRightArr)
-                },
-                default: () => []
-            }),
-        })
-    }
+    private GraphState = initializeGraphState();
 
     private initializeWorkflow() {
         const graphBuilder = new StateGraph(this.GraphState);
         this.workflow = graphBuilder
-            .addNode("prepareAgentPayloads", PrepareAgentPayloads.callNode)
-            .addNode("prCommentPublishGithub", PrCommentPublishGithub.callNode)
-            .addNode("securityAgent", SecurityAgent.callNode)
-            .addNode("refactorAgent", RefactorAgent.callNode)
-            .addNode("reviewCoordinatorAgent", ReviewCoordinatorAgent.callNode)
-            .addEdge(START, "prepareAgentPayloads")
-            .addEdge("prepareAgentPayloads", "securityAgent")
-            .addEdge("securityAgent", "refactorAgent")
-            .addEdge("refactorAgent", "reviewCoordinatorAgent")
-            .addEdge("reviewCoordinatorAgent", "prCommentPublishGithub")
-            .addEdge("prCommentPublishGithub", END)
+            .addNode("buildAgentContext", BuildAgentContext.callNode)
+            // .addNode("prCommentPublishGithub", PrCommentPublishGithub.callNode)
+            // .addNode("securityAgent", SecurityAgent.callNode)
+            // .addNode("refactorAgent", RefactorAgent.callNode)
+            // .addNode("reviewCoordinatorAgent", ReviewCoordinatorAgent.callNode)
+            .addEdge(START, "buildAgentContext")
+            .addEdge("buildAgentContext", END)
+            // .addEdge("buildAgentContext", "securityAgent")
+            // .addEdge("securityAgent", "refactorAgent")
+            // .addEdge("refactorAgent", "reviewCoordinatorAgent")
+            // .addEdge("reviewCoordinatorAgent", "prCommentPublishGithub")
+            // .addEdge("prCommentPublishGithub", END)
     }
 
     public getWorkflow() {
@@ -72,10 +52,6 @@ class Workflow {
             this.initializeWorkflow();
         }
         return this.workflow;
-    }
-
-    public getStateGraph() {
-        return this.GraphState;
     }
 }
 

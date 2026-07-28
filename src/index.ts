@@ -17,7 +17,7 @@ app.use("/api", webhookRouter);
 
 app.get("/health", async (req, res) => {
     res.json({ message: "Server succesfully running" }).status(200);
-})
+})  
 
 const PORT = 5000;
 
