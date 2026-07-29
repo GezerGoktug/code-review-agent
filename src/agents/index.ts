@@ -1,7 +1,5 @@
-import { AnnotationRoot, BinaryOperatorAggregate } from "@langchain/langgraph";
-import { GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
-import { BaseMessage, HumanMessage } from "langchain";
-import Workflow, { GraphStateType } from "./workflow";
+import { GithubWebhookPayload } from "../types";
+import Workflow from "./workflow";
 
 class CodeReviewAgent {
 
@@ -24,7 +22,6 @@ class CodeReviewAgent {
         try {
             await app.invoke(invokeInput, {
                 recursionLimit: 90,
-                timeout: 20000
             });
         } catch (error) {
             console.log("Workflow running error: ", error);

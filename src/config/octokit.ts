@@ -1,7 +1,12 @@
-import { Octokit } from "@octokit/rest";
+import { App } from "@octokit/app";
 
-const octokit = new Octokit({
-  auth: process.env.GITHUB_TOKEN,
+const app = new App({
+  appId: Number(process.env.GITHUB_APP_ID),
+  privateKey: process.env.GITHUB_PRIVATE_KEY!,
 });
 
-export default octokit;
+async function getOctokit() {
+  return app.getInstallationOctokit(+process.env.GITHUB_APP_INSTALLATION_ID!);
+}
+
+export default getOctokit;

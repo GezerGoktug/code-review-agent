@@ -1,25 +1,30 @@
-import { Annotation, AnnotationRoot, BinaryOperatorAggregate, END, MemorySaver, START, StateGraph } from "@langchain/langgraph";
-import { BaseMessage } from "langchain";
-import SecurityAgent from "./sub-agents/securityAgent";
+import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
+import ReviewAgent from "./sub-agents/reviewAgent";
 import RefactorAgent from "./sub-agents/refactorAgent";
-import ReviewCoordinatorAgent from "./sub-agents/reviewCoordinatorAgent";
+import ExplainAgent from "./sub-agents/explainAgent";
 import PrCommentPublishGithub from "./nodes/prCommentPublishGithub";
 import BuildAgentContext from "./nodes/buildAgentContext/buildAgentContext";
 import { GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
 
+type AiResponseType = { agent: "review" | "explain" | "refactor", response: string }
+
 const initializeGraphState = () => Annotation.Root({
     payload: Annotation<GithubWebhookPayload | undefined>({
-        reducer: (left: GithubWebhookPayload | undefined, right: GithubWebhookPayload | undefined) => right,
+        reducer: (_left: GithubWebhookPayload | undefined, right: GithubWebhookPayload | undefined) => right,
         default: () => undefined
     }),
     llmContext: Annotation<LlmContextPipelineResult | undefined>({
-        reducer: (left: LlmContextPipelineResult | undefined, right: LlmContextPipelineResult | undefined) => right,
+        reducer: (_left: LlmContextPipelineResult | undefined, right: LlmContextPipelineResult | undefined) => right,
         default: () => undefined
     }),
     securityFindingsContext: Annotation<SecurityFindingsContextItem[]>({
-        reducer: (left: SecurityFindingsContextItem[], right: SecurityFindingsContextItem[]) => right,
+        reducer: (_left: SecurityFindingsContextItem[], right: SecurityFindingsContextItem[]) => right,
         default: () => []
     }),
+    aiResponse: Annotation<AiResponseType | null>({
+        reducer: (_left: AiResponseType | null, right: AiResponseType | null) => right,
+        default: () => null
+    })
 });
 
 
@@ -34,17 +39,17 @@ class Workflow {
         const graphBuilder = new StateGraph(this.GraphState);
         this.workflow = graphBuilder
             .addNode("buildAgentContext", BuildAgentContext.callNode)
-            // .addNode("prCommentPublishGithub", PrCommentPublishGithub.callNode)
-            // .addNode("securityAgent", SecurityAgent.callNode)
+            .addNode("prCommentPublishGithub", PrCommentPublishGithub.callNode)
+            .addNode("reviewAgent", ReviewAgent.callNode)
             // .addNode("refactorAgent", RefactorAgent.callNode)
-            // .addNode("reviewCoordinatorAgent", ReviewCoordinatorAgent.callNode)
+            // .addNode("explainAgent", ExplainAgent.callNode)
             .addEdge(START, "buildAgentContext")
-            .addEdge("buildAgentContext", END)
-            // .addEdge("buildAgentContext", "securityAgent")
-            // .addEdge("securityAgent", "refactorAgent")
-            // .addEdge("refactorAgent", "reviewCoordinatorAgent")
-            // .addEdge("reviewCoordinatorAgent", "prCommentPublishGithub")
-            // .addEdge("prCommentPublishGithub", END)
+            .addEdge("buildAgentContext", "reviewAgent")
+            .addEdge("reviewAgent", END)
+            .addEdge("reviewAgent", "prCommentPublishGithub")
+            // .addEdge("refactorAgent", "explainAgent")
+            // .addEdge("explainAgent", "prCommentPublishGithub")
+            .addEdge("prCommentPublishGithub", END)
     }
 
     public getWorkflow() {

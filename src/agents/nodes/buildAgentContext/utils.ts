@@ -1,6 +1,5 @@
-import gitDiffParser from "gitdiff-parser";
 import Parser, { type SyntaxNode, type Language } from "tree-sitter";
-import octokit from "../../../config/octokit";
+import getOctokit from "../../../config/octokit";
 import JavaScript from "tree-sitter-javascript";
 import Python from "tree-sitter-python";
 import Java from "tree-sitter-java";
@@ -30,7 +29,8 @@ function getParserForFile(filePath: string): Parser {
 
 async function fetchFileContent(owner: string, repo: string, filePath: string, ref: string): Promise<string | null> {
     try {
-        const response = await octokit.rest.repos.getContent({
+        const octokit = await getOctokit();
+        const response = await octokit.request("GET /repos/{owner}/{repo}/contents/{path}", {
             owner,
             repo,
             path: filePath,

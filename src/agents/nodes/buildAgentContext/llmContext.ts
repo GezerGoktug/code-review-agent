@@ -95,6 +95,13 @@ function hunkContainsAddition(hunk: Hunk): boolean {
   return hunk.changes.some((change) => change.type === "insert");
 }
 
+function numberCodeLines(code: string, startLine: number): string {
+  return code
+    .split("\n")
+    .map((line, index) => `${startLine + index}: ${line}`)
+    .join("\n");
+}
+
 function reconstructHunkDiffText(hunk: Hunk): string {
   const lines = hunk.changes.map((change: Change) => {
     if (change.type === "insert") return `+${change.content}`;
@@ -349,8 +356,8 @@ function formatCodeLlmContextForPrompt(result: LlmContextPipelineResult): string
         fileLines.push("");
       }
 
-      fileLines.push("Full function after change:");
-      fileLines.push(firstHunk.scopeCode);
+      fileLines.push("Full function after change (format: '<line number>: <code>'):");
+      fileLines.push(numberCodeLines(firstHunk.scopeCode, firstHunk.startLine));
     }
 
     fileSections.push(fileLines.join("\n"));

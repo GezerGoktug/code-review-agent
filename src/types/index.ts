@@ -5,7 +5,7 @@ export interface SecurityFindingsContextItem {
   filePath: string;
   ruleId: string;
   message: string;
-  scope: string; 
+  scope: string;
   lineNumber?: number;
   functionName?: string | null;
 }
@@ -54,6 +54,7 @@ export interface GithubWebhookPayload {
   pr_title: string;
   head_ref: string;
   base_ref: string;
+  commit_sha: string;
   diff_content: string;
   semgrep_results?: SemgrepResult[];
   gitleaks_results?: GitleaksResult[];
@@ -90,4 +91,57 @@ export interface LlmContextPipelineResult {
   skippedFileNames: string[];
   droppedFileNames: string[];
   deletedFileNames: string[];
+}
+
+export type IssueCategory = "security" | "bug" | "performance" | "maintainability" | "style";
+
+export type IssueSeverity = "critical" | "high" | "medium" | "low";
+
+export type DetectedBy = "semgrep" | "gitleaks" | "manual-review";
+
+interface ReviewFinding {
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  category: IssueCategory;
+  severity: IssueSeverity;
+  detectedBy: DetectedBy;
+  title: string;
+  codeSnippet: string;
+  explanation: string;
+}
+
+export interface ReviewAgentResponse {
+  summary: string;
+  findings: ReviewFinding[];
+}
+
+interface RefactorSuggestion {
+  filePath: string;
+  startLine: number;
+  endLine: number;
+  category: IssueCategory;
+  severity: IssueSeverity;
+  detectedBy: DetectedBy;
+  title: string;
+  existingCode: string;
+  suggestedCode: string;
+  explanation: string;
+}
+
+export interface RefactorAgentResponse {
+  summary: string;
+  suggestions: RefactorSuggestion[];
+}
+
+interface FileExplanation {
+  filePath: string;
+  title: string;
+  explanation: string;
+  codeSnippet?: string;
+}
+
+export interface ExplainAgentResponse {
+  summary: string;
+  fileExplanations: FileExplanation[];
 }

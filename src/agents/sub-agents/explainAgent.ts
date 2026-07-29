@@ -3,13 +3,13 @@ import { GraphStateType } from "../workflow";
 import callOllamaGptModel from "../../llms";
 import { AGENT_PROMPTS } from "../../prompts";
 
-class SecurityAgent {
+class ExplainAgent {
     private static model = callOllamaGptModel;
     public static async callNode(state: GraphStateType) {
 
-        const prompt = ChatPromptTemplate.fromTemplate(AGENT_PROMPTS.SECURITY_AGENT_PROMPT)
+        const prompt = ChatPromptTemplate.fromTemplate(AGENT_PROMPTS.EXPLAIN_AGENT_PROMPT)
 
-        const chain = prompt.pipe(SecurityAgent.model);
+        const chain = prompt.pipe(ExplainAgent.model);
 
         const result = await chain.invoke({
             context: state.llmContext,
@@ -20,7 +20,8 @@ class SecurityAgent {
         return {
             aiResponse: result.content,
         };
+
     }
 }
 
-export default SecurityAgent;
+export default ExplainAgent;
