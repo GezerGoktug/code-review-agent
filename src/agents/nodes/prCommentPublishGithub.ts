@@ -1,5 +1,5 @@
 import getOctokit from "../../config/octokit";
-import { ReviewAgentResponse, RefactorAgentResponse } from "../../types";
+import { ReviewAgentResponse, RefactorAgentResponse, ExplainAgentResponse } from "../../types";
 import { GraphStateType } from "../workflow";
 
 const SEVERITY_BADGES: Record<string, string> = {
@@ -101,8 +101,42 @@ class PrCommentPublishGithub {
                 }
             }
         }
-        else if(state.aiResponse.agent === "explain"){
-            // logic can be written after explain agent output 
+        else if (state.aiResponse.agent === "explain") {
+            const explainData: ExplainAgentResponse = JSON.parse(state.aiResponse.response);
+
+            const fileSections = explainData.fileExplanations.map((dt) => [
+                `### 📄 \`${dt.filePath}\``,
+                "",
+                `**${dt.title}**`,
+                "",
+                dt.explanation,
+                ...(dt.codeSnippet ? ["", "```", dt.codeSnippet, "```"] : []),
+            ].join("\n"));
+
+            try {
+                const octokit = await getOctokit();
+                await octokit.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+                    owner,
+                    repo,
+                    pull_number: pr_number,
+                    commit_id: commit_sha,
+                    event: "COMMENT",
+                    body: [
+                        "## 📝 **PR WALKTHROUGH**",
+                        "",
+                        explainData.summary,
+                        "",
+                        ...fileSections,
+                    ].join("\n\n"),
+                    comments: [],
+                })
+            } catch (error: any) {
+                if (error.response && error.response.data && error.response.data.errors) {
+                    console.error("GitHub API Red Nedeni:", JSON.stringify(error.response.data.errors, null, 2));
+                } else {
+                    console.error("Genel Hata:", error.message);
+                }
+            }
         }
         return {};
     }

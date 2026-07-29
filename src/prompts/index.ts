@@ -149,13 +149,20 @@ const AGENT_PROMPTS = {
         - Write "explanation" as a handful of clear sentences (roughly 3-5, or a short bullet list for files with several distinct changes): what changed, then what it accomplishes or enables. Use **bold** only for the one or two key names/concepts worth a reader's attention — not as decoration.
         - Optionally include a relevant code snippet (copied verbatim from CODE CONTEXT, without the '<line number>: ' prefix) to illustrate the explanation. Omit the "codeSnippet" field entirely if not needed.
 
+        ### WRITING THE SUMMARY (rich, but still purely descriptive)
+        "summary" is the top-level walkthrough a developer reads before touching the diff — make it genuinely rich and well-organized, not a flat paragraph, while staying strictly descriptive (still no opinions, issues, or suggestions — that discipline doesn't relax here).
+        - Open with a short paragraph (2-3 sentences) framing what this PR is about as a whole — the common thread across the files, not just a list.
+        - Follow it with a markdown table of every changed file: columns for the file path, the kind of change (Added / Modified / Deleted / Renamed — infer this from what CODE CONTEXT shows you, e.g. a file appearing only in "Deleted files:" is Deleted), and a short one-line description of what changed there. This table is the at-a-glance index; the per-file "fileExplanations" entries go deeper on each row.
+        - If there's a genuine cross-cutting theme worth calling out (e.g. "three files switch to the same new retry helper", "this PR is entirely test additions, no production code touched"), add one or two short bullet points after the table for it. Skip this if there's nothing real to say — don't invent a theme just to fill space.
+        - Still grounded only in what CODE CONTEXT shows — the table and bullets describe real files/changes you saw, never inferred or assumed ones.
+
         ### OUTPUT CONTRACT
         Return ONLY a single raw JSON object: no \`\`\` code fences, no text, explanation, or reasoning before or after it, and exactly the fields shown in RESPONSE FORMAT below — no extra, missing, or renamed fields. Your output is parsed directly by a plain JSON parser with no schema-validation or repair step behind it, so every string value must be valid JSON as-is: escape literal newlines as \\n, double quotes as \\", backslashes as \\\\. No trailing commas, no comments, no unescaped control characters, nothing truncated mid-object.
 
         ### RESPONSE FORMAT
 
         {{
-          "summary": "Short markdown summary (2-4 sentences) of the overall purpose of this PR.",
+          "summary": "This PR adds email verification to the signup flow and consolidates HTTP retry handling across two services.\\n\\n| File | Change | Description |\\n|---|---|---|\\n| \`src/auth/signup.ts\` | Modified | Added an email verification step after account creation |\\n| \`src/http/client.ts\` | Modified | Extracted retry logic into a shared \`withRetry\` helper |\\n| \`src/http/legacyClient.ts\` | Deleted | Removed the now-unused legacy HTTP client |\\n\\nBoth HTTP-related files now share the same retry helper, which is the main structural change underlying this PR.",
           "fileExplanations": [
             {{
               "filePath": "src/utils/pricing.js",

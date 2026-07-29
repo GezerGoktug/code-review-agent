@@ -1,26 +1,30 @@
-import { ChatPromptTemplate } from "@langchain/core/prompts";
 import { GraphStateType } from "../workflow";
 import callOllamaGptModel from "../../llms";
 import { AGENT_PROMPTS } from "../../prompts";
+import { StringOutputParser } from "@langchain/core/output_parsers";
 
 class ExplainAgent {
     private static model = callOllamaGptModel;
     public static async callNode(state: GraphStateType) {
 
-        const prompt = ChatPromptTemplate.fromTemplate(AGENT_PROMPTS.EXPLAIN_AGENT_PROMPT)
+        const userMessage = [
+            "CODE CONTEXT:",
+            state.llmContext,
+        ].join("\n");
 
-        const chain = prompt.pipe(ExplainAgent.model);
-
-        const result = await chain.invoke({
-            context: state.llmContext,
-            securityLeaks: state.securityFindingsContext
-        })
-
+        const result = await ExplainAgent.model
+            .pipe(new StringOutputParser())
+            .invoke([
+                { type: "system", content: AGENT_PROMPTS.EXPLAIN_AGENT_PROMPT },
+                { type: "user", content: userMessage },
+            ])
 
         return {
-            aiResponse: result.content,
+            aiResponse: {
+                agent: "explain",
+                response: result
+            },
         };
-
     }
 }
 
