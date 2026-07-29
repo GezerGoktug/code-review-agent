@@ -1,5 +1,5 @@
 import { GithubWebhookPayload } from "../types";
-import Workflow from "./workflow";
+import Workflow, { AgentSlug } from "./workflow";
 
 class CodeReviewAgent {
 
@@ -10,14 +10,14 @@ class CodeReviewAgent {
         this.workflow = workflow.getWorkflow();
     }
 
-    public static async callAgent(payload: GithubWebhookPayload) {
+    public static async callAgent(payload: GithubWebhookPayload, slug: AgentSlug = "/review") {
         if (!this.workflow) {
             this.initializeWorkflow();
         }
 
         const app = this.workflow.compile();
 
-        const invokeInput = { payload };
+        const invokeInput = { payload, slug };
 
         try {
             await app.invoke(invokeInput, {

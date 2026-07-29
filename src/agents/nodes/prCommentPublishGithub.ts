@@ -1,26 +1,25 @@
 import getOctokit from "../../config/octokit";
-import { ReviewAgentResponse } from "../../types";
+import { ReviewAgentResponse, RefactorAgentResponse } from "../../types";
 import { GraphStateType } from "../workflow";
+
+const SEVERITY_BADGES: Record<string, string> = {
+    critical: "🔴 **[CRITICAL]**",
+    high: "🟠 **[HIGH]**",
+    medium: "🟡 **[MEDIUM]**",
+    low: "🔵 **[LOW]**",
+};
 
 class PrCommentPublishGithub {
     public static async callNode(state: GraphStateType) {
         if (!state.aiResponse || !state.payload) {
             return;
         }
+        const { repo_name, pr_number, commit_sha } = state.payload
+        const [owner, repo] = repo_name.split('/');
 
         if (state.aiResponse.agent === "review") {
-            const { repo_name, pr_number, commit_sha } = state.payload
-            const [owner, repo] = repo_name.split('/');
-
-            console.log(state.aiResponse.response);
             const reviewData: ReviewAgentResponse = JSON.parse(state.aiResponse.response);
 
-            const severityBadges: Record<string, string> = {
-                critical: "🔴 **[CRITICAL]**",
-                high: "🟠 **[HIGH]**",
-                medium: "🟡 **[MEDIUM]**",
-                low: "🔵 **[LOW]**",
-            };
             const comments = reviewData.findings.map((dt) => ({
                 path: dt.filePath,
                 start_line: +dt.startLine,
@@ -28,7 +27,7 @@ class PrCommentPublishGithub {
                 start_side: "RIGHT",
                 side: "RIGHT",
                 body: [
-                    `**${severityBadges[dt.severity]}** - **${dt.category.toUpperCase()}**`,
+                    `**${SEVERITY_BADGES[dt.severity]}** - **${dt.category.toUpperCase()}**`,
                     "",
                     `### **${dt.title}**`,
                     "",
@@ -57,6 +56,53 @@ class PrCommentPublishGithub {
                     console.error("Genel Hata:", error.message);
                 }
             }
+        }
+        else if (state.aiResponse.agent === "refactor") {
+            const refactorData: RefactorAgentResponse = JSON.parse(state.aiResponse.response);
+
+            const comments = refactorData.suggestions.map((dt) => ({
+                path: dt.filePath,
+                start_line: +dt.startLine,
+                line: +dt.endLine,
+                start_side: "RIGHT",
+                side: "RIGHT",
+                body: [
+                    `**${SEVERITY_BADGES[dt.severity]}** - **${dt.category.toUpperCase()}**`,
+                    "",
+                    `### **${dt.title}**`,
+                    "",
+                    dt.explanation,
+                    "",
+                    "```suggestion",
+                    dt.suggestedCode,
+                    "```",
+                ].join("\n")
+            }))
+            try {
+                const octokit = await getOctokit();
+                await octokit.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+                    owner,
+                    repo,
+                    pull_number: pr_number,
+                    commit_id: commit_sha,
+                    event: "COMMENT",
+                    body: [
+                        "## 🛠️ **REFACTOR SUGGESTIONS**",
+                        "",
+                        refactorData.summary
+                    ].join("\n"),
+                    comments
+                })
+            } catch (error: any) {
+                if (error.response && error.response.data && error.response.data.errors) {
+                    console.error("GitHub API Red Nedeni:", JSON.stringify(error.response.data.errors, null, 2));
+                } else {
+                    console.error("Genel Hata:", error.message);
+                }
+            }
+        }
+        else if(state.aiResponse.agent === "explain"){
+            // logic can be written after explain agent output 
         }
         return {};
     }

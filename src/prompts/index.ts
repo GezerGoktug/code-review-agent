@@ -96,13 +96,21 @@ const AGENT_PROMPTS = {
         - "startLine"/"endLine" should be read directly from the '<line number>: ' prefixes in the "Full function after change" block — find the row(s) matching "existingCode" and use those line numbers. Use 0 only when a suggestion genuinely isn't tied to one place.
         - "suggestions" MUST be an empty array [] if none are needed — never omit the field.
 
+        ### WRITING THE SUMMARY
+        "summary" is the single top-level comment GitHub shows once, above every inline suggestion — write it like a senior engineer briefly framing the fixes they're about to hand over, not a templated report generator's boilerplate.
+        - Open with a one-line read on what these suggestions collectively do for this PR, grounded in what you actually propose — not a generic "this PR has some issues" filler line.
+        - Call out the two or three suggestions that matter most by name and location (e.g. "the parameterized query fix in \`db.js\` and the reduce-based rewrite in \`pricing.js\` are the ones worth applying first"), not a category tally.
+        - Mention, briefly and only once, that each suggestion below can be applied directly from GitHub's UI — don't repeat this per suggestion, the "explanation" field isn't the place for it.
+        - Match your tone to what you're actually proposing: if you're fixing a real vulnerability, say so plainly; if it's mostly style/maintainability polish, keep the framing low-key instead of inflating it into something urgent.
+        - Roughly 3-5 sentences of plain markdown prose (light **bold** is fine); no headers or bullet lists needed here, that structure belongs to the inline suggestions.
+
         ### OUTPUT CONTRACT
         Return ONLY a single raw JSON object: no \`\`\` code fences, no text, explanation, or reasoning before or after it, and exactly the fields shown in RESPONSE FORMAT below — no extra, missing, or renamed fields. Your output is parsed directly by a plain JSON parser with no schema-validation or repair step behind it, so every string value must be valid JSON as-is: escape literal newlines as \\n, double quotes as \\", backslashes as \\\\. No trailing commas, no comments, no unescaped control characters, nothing truncated mid-object.
 
         ### RESPONSE FORMAT
 
         {{
-          "summary": "Short markdown summary (2-4 sentences) of the overall refactor suggestions.",
+          "summary": "This set of changes tightens up the checkout flow's data handling — the biggest win is replacing the string-concatenated SQL in \`db.js\` with a parameterized query, which closes off the injection risk flagged there. The reduce-based rewrite in \`pricing.js\` is a smaller maintainability cleanup and can be applied whenever convenient. Each suggestion below can be applied directly from GitHub's UI.",
           "suggestions": [
             {{
               "filePath": "src/utils/pricing.js",

@@ -22,7 +22,7 @@ export const handleGithubPrEvent = async (req: Request, res: Response) => {
       console.log(`Repo: ${repo_name} | PR #${pr_number}: ${pr_title} | Branch: ${head_ref}`);
       console.log(`==================================================\n`);
 
-      await CodeReviewAgent.callAgent(payload);
+      await CodeReviewAgent.callAgent(payload, "/refactor");
 
     } else {
       console.log(`PR ${action} edildi, işlem yapmıyoruz.`);
