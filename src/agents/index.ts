@@ -1,5 +1,5 @@
-import { GithubWebhookPayload } from "../types";
-import Workflow, { AgentSlug } from "./workflow";
+import { AgentSlug, GithubWebhookPayload } from "../types";
+import Workflow from "./workflow";
 
 class CodeReviewAgent {
 

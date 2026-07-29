@@ -4,10 +4,9 @@ import RefactorAgent from "./sub-agents/refactorAgent";
 import ExplainAgent from "./sub-agents/explainAgent";
 import PrCommentPublishGithub from "./nodes/prCommentPublishGithub";
 import BuildAgentContext from "./nodes/buildAgentContext/buildAgentContext";
-import { GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
+import { AgentSlug, GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
 
 type AiResponseType = { agent: "review" | "explain" | "refactor", response: string }
-export type AgentSlug = "/review" | "/refactor" | "/explain";
 
 const initializeGraphState = () => Annotation.Root({
     payload: Annotation<GithubWebhookPayload | undefined>({

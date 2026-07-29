@@ -45,7 +45,8 @@ export interface GitleaksResult {
   properties?: Record<string, unknown>;
 }
 
-export type PullRequestAction = 'opened' | 'synchronize' | 'reopened' | 'closed';
+export type PullRequestAction = 'opened' | 'synchronize' | 'reopened' | 'closed' | 'created';
+export type AgentSlug = "/review" | "/refactor" | "/explain";
 
 export interface GithubWebhookPayload {
   action: PullRequestAction;
@@ -56,6 +57,7 @@ export interface GithubWebhookPayload {
   base_ref: string;
   commit_sha: string;
   diff_content: string;
+  slug?: AgentSlug;
   semgrep_results?: SemgrepResult[];
   gitleaks_results?: GitleaksResult[];
 }
