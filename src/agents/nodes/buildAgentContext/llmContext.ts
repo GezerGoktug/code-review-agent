@@ -1,7 +1,8 @@
 import gitDiffParser, { Change, Hunk, File as GitDiffFile } from "gitdiff-parser";
 import { GithubWebhookPayload, SupportedLanguage, EditType, FileContextGroup, HunkContextItem, LlmContextPipelineResult } from "../../../types";
 import { countTokens } from "gpt-tokenizer/model/gpt-oss-20b";
-import { fetchFileContent, getEnclosingScope } from "./utils";
+import { getEnclosingScope } from "./utils";
+import { fetchFileContent } from "../../../libs/octokit.utils";
 
 const IGNORED_BINARY_EXTENSIONS = [
   "png", "jpg", "jpeg", "gif", "bmp", "ico", "svg", "webp", "avif",
@@ -132,7 +133,7 @@ async function buildHunkContext(
   language: SupportedLanguage,
   editType: EditType
 ): Promise<HunkContextItem | null> {
-  const fileContent = await fetchFileContent(owner, repo, filePath, ref);
+  const fileContent = await fetchFileContent({ owner, repo, path: filePath, ref });
 
   if (!fileContent) {
     console.log(`[diff-context] İçerik alınamadı, hunk atlanıyor: ${filePath}`);

@@ -1,6 +1,7 @@
 import gitdiffParser from "gitdiff-parser";
 import { SecurityFindingsContextItem, GithubWebhookPayload, SemgrepResult, GitleaksResult } from "../../../types";
-import { fetchFileContent, getEnclosingScope } from "./utils";
+import { getEnclosingScope } from "./utils";
+import { fetchFileContent } from "../../../libs/octokit.utils";
 
 async function buildSemgrepResultsContext(
     semgrepResults: SemgrepResult[] | undefined,
@@ -23,7 +24,7 @@ async function buildSemgrepResultsContext(
             const ruleId = issue.check_id;
             const message = issue.extra.message;
 
-            const fullContent = await fetchFileContent(owner, repo, filePath, head_ref);
+            const fullContent = await fetchFileContent({ owner, repo, path: filePath, ref: head_ref });
 
             if (fullContent) {
                 const scope = getEnclosingScope(fullContent, lineNumber, filePath);

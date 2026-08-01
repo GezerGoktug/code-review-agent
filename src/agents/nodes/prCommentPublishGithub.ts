@@ -1,4 +1,4 @@
-import getOctokit from "../../config/octokit";
+import { createPrReview } from "../../libs/octokit.utils";
 import { ReviewAgentResponse, RefactorAgentResponse, ExplainAgentResponse } from "../../types";
 import { GraphStateType } from "../workflow";
 
@@ -35,8 +35,7 @@ class PrCommentPublishGithub {
                 ].join("\n")
             }))
             try {
-                const octokit = await getOctokit();
-                await octokit.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+                await createPrReview({
                     owner,
                     repo,
                     pull_number: pr_number,
@@ -79,8 +78,7 @@ class PrCommentPublishGithub {
                 ].join("\n")
             }))
             try {
-                const octokit = await getOctokit();
-                await octokit.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+                await createPrReview({
                     owner,
                     repo,
                     pull_number: pr_number,
@@ -114,8 +112,7 @@ class PrCommentPublishGithub {
             ].join("\n"));
 
             try {
-                const octokit = await getOctokit();
-                await octokit.request("POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews", {
+                await createPrReview({
                     owner,
                     repo,
                     pull_number: pr_number,
