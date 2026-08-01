@@ -32,7 +32,7 @@ const getAgentStartMessage = (slug: AgentSlug): string[] => {
   ];
 };
 
-export const handleGithubPrEvent = async (req: Request, res: Response) => {
+export const handleGithubWebhook = async (req: Request, res: Response) => {
   const event = req.headers['x-github-event'];
   const payload: GithubWebhookPayload = req.body;
 
