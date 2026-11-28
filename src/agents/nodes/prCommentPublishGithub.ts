@@ -102,14 +102,24 @@ class PrCommentPublishGithub {
         else if (state.slug === "/explain") {
             const explainData: ExplainAgentResponse = JSON.parse(state.aiResponse);
 
+            console.log("EXPLAİN DATA=> ", explainData);
+
+            const toSummaryHtml = (text: string) => text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/`([^`]+)`/g, "<code>$1</code>");
+
             const fileSections = explainData.fileExplanations.map((dt) => [
-                `### 📄 \`${dt.filePath}\``,
-                "",
-                `**${dt.title}**`,
+                "<details>",
+                `<summary>📄 <code>${toSummaryHtml(dt.filePath)}</code> — ${toSummaryHtml(dt.title)}</summary>`,
                 "",
                 dt.explanation,
                 ...(dt.codeSnippet ? ["", "```", dt.codeSnippet, "```"] : []),
+                "",
+                "</details>",
             ].join("\n"));
+
 
             try {
                 await createPrReview({
@@ -120,10 +130,8 @@ class PrCommentPublishGithub {
                     event: "COMMENT",
                     body: [
                         "## 📝 **PR WALKTHROUGH**",
-                        "",
                         explainData.summary,
-                        "",
-                        ...fileSections,
+                        ...(fileSections.length > 0 ? ["#### File details", fileSections.join("\n\n")] : []),
                     ].join("\n\n"),
                     comments: [],
                 })
