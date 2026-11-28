@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { AgentSlug, GithubWebhookPayload } from "../types";
 import CodeReviewAgent from "../agents";
 import { createPrReview } from "../libs/octokit.utils";
+import JobQueues from "../jobs/queue";
 
 const AGENT_SLUGS: AgentSlug[] = ["/review", "/refactor", "/explain"];
 
@@ -32,6 +33,45 @@ const getAgentStartMessage = (slug: AgentSlug): string[] => {
   ];
 };
 
+const addAgentJobQueue = (payload: GithubWebhookPayload, slug: AgentSlug) => {
+  const { pr_number, repo_name, commit_sha } = payload;
+  const [owner, repo] = repo_name.split('/');
+
+  JobQueues.AgentJobQueues.addCodeReviewAgentJobQueue({
+    name: `${repo_name}#${pr_number} ${slug}`,
+    job: async () => {
+      await createPrReview({
+        owner,
+        repo,
+        pull_number: pr_number,
+        commit_id: commit_sha,
+        event: "COMMENT",
+        body: getAgentStartMessage(slug).join("\n"),
+        comments: [],
+      });
+
+      try {
+        await CodeReviewAgent.callAgent(payload, slug);
+      } catch (error) {
+        await createPrReview({
+          owner,
+          repo,
+          pull_number: pr_number,
+          commit_id: commit_sha,
+          event: "COMMENT",
+          body: [
+            "## ❌ **Something went wrong**",
+            `🤖 *The \`${slug}\` request could not be completed. Please try again shortly.*`,
+          ].join("\n"),
+          comments: [],
+        });
+        throw error;
+      }
+    },
+    subQueue: `${repo_name}#${pr_number}`
+  });
+};
+
 export const handleGithubWebhook = async (req: Request, res: Response) => {
   const event = req.headers['x-github-event'];
   const payload: GithubWebhookPayload = req.body;
@@ -42,9 +82,7 @@ export const handleGithubWebhook = async (req: Request, res: Response) => {
     repo_name,
     pr_title,
     head_ref,
-    commit_sha
   } = payload;
-  const [owner, repo] = repo_name.split('/');
 
   if (event === 'pull_request') {
 
@@ -54,16 +92,7 @@ export const handleGithubWebhook = async (req: Request, res: Response) => {
       console.log(`Repo: ${repo_name} | PR #${pr_number}: ${pr_title} | Branch: ${head_ref}`);
       console.log(`==================================================\n`);
 
-      await createPrReview({
-        owner,
-        repo,
-        pull_number: pr_number,
-        commit_id: commit_sha,
-        event: "COMMENT",
-        body: getAgentStartMessage("/review").join("\n"),
-        comments: [],
-      })
-      await CodeReviewAgent.callAgent(payload, "/review");
+      addAgentJobQueue(payload, "/review");
 
     } else {
       console.log(`PR ${action} edildi, işlem yapmıyoruz.`);
@@ -76,17 +105,8 @@ export const handleGithubWebhook = async (req: Request, res: Response) => {
     console.log(`Repo: ${repo_name} | PR #${pr_number}: ${pr_title}`);
     console.log(`==================================================\n`);
 
-    await createPrReview({
-      owner,
-      repo,
-      pull_number: pr_number,
-      commit_id: commit_sha,
-      event: "COMMENT",
-      body: getAgentStartMessage(slug).join("\n"),
-      comments: [],
-    })
-    await CodeReviewAgent.callAgent(payload, slug);
+    addAgentJobQueue(payload, slug);
   }
 
-  res.status(200).send('Webhook received');
+  res.status(202).send('Webhook received');
 };
