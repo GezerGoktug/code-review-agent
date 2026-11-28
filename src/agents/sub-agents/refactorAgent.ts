@@ -1,10 +1,10 @@
 import { GraphStateType } from "../workflow";
-import callOllamaGptModel from "../../llms";
+import callQwenModel from "../../llms";
 import { AGENT_PROMPTS } from "../../prompts";
 import { StringOutputParser } from "@langchain/core/output_parsers";
 
 class RefactorAgent {
-    private static model = callOllamaGptModel;
+    private static model = callQwenModel;
     public static async callNode(state: GraphStateType) {
 
         const userMessage = [

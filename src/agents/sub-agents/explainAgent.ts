@@ -1,10 +1,10 @@
 import { GraphStateType } from "../workflow";
-import callOllamaGptModel from "../../llms";
+import callQwenModel from "../../llms";
 import { AGENT_PROMPTS } from "../../prompts";
 import { StringOutputParser } from "@langchain/core/output_parsers";
 
 class ExplainAgent {
-    private static model = callOllamaGptModel;
+    private static model = callQwenModel;
     public static async callNode(state: GraphStateType) {
 
         const userMessage = [
@@ -17,7 +17,7 @@ class ExplainAgent {
             .invoke([
                 { type: "system", content: AGENT_PROMPTS.EXPLAIN_AGENT_PROMPT },
                 { type: "user", content: userMessage },
-            ])
+            ]);
 
         return {
             aiResponse: {
