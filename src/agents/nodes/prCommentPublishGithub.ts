@@ -17,8 +17,8 @@ class PrCommentPublishGithub {
         const { repo_name, pr_number, commit_sha } = state.payload
         const [owner, repo] = repo_name.split('/');
 
-        if (state.aiResponse.agent === "review") {
-            const reviewData: ReviewAgentResponse = JSON.parse(state.aiResponse.response);
+        if (state.slug === "/review") {
+            const reviewData: ReviewAgentResponse = JSON.parse(state.aiResponse);
 
             const comments = reviewData.findings.map((dt) => ({
                 path: dt.filePath,
@@ -56,8 +56,8 @@ class PrCommentPublishGithub {
                 }
             }
         }
-        else if (state.aiResponse.agent === "refactor") {
-            const refactorData: RefactorAgentResponse = JSON.parse(state.aiResponse.response);
+        else if (state.slug === "/refactor") {
+            const refactorData: RefactorAgentResponse = JSON.parse(state.aiResponse);
 
             const comments = refactorData.suggestions.map((dt) => ({
                 path: dt.filePath,
@@ -99,8 +99,8 @@ class PrCommentPublishGithub {
                 }
             }
         }
-        else if (state.aiResponse.agent === "explain") {
-            const explainData: ExplainAgentResponse = JSON.parse(state.aiResponse.response);
+        else if (state.slug === "/explain") {
+            const explainData: ExplainAgentResponse = JSON.parse(state.aiResponse);
 
             const fileSections = explainData.fileExplanations.map((dt) => [
                 `### 📄 \`${dt.filePath}\``,

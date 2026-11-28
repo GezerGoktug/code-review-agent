@@ -25,10 +25,7 @@ class ReviewAgent {
             ]);
 
         return {
-            aiResponse: {
-                agent: "review",
-                response: result
-            },
+            aiResponse: result
         };
     }
 }

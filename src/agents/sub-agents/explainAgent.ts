@@ -20,10 +20,7 @@ class ExplainAgent {
             ]);
 
         return {
-            aiResponse: {
-                agent: "explain",
-                response: result
-            },
+            aiResponse: result
         };
     }
 }

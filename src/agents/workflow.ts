@@ -6,8 +6,6 @@ import PrCommentPublishGithub from "./nodes/prCommentPublishGithub";
 import BuildAgentContext from "./nodes/buildAgentContext/buildAgentContext";
 import { AgentSlug, GithubWebhookPayload, LlmContextPipelineResult, SecurityFindingsContextItem } from "../types";
 
-type AiResponseType = { agent: "review" | "explain" | "refactor", response: string }
-
 const initializeGraphState = () => Annotation.Root({
     payload: Annotation<GithubWebhookPayload | undefined>({
         reducer: (_left: GithubWebhookPayload | undefined, right: GithubWebhookPayload | undefined) => right,
@@ -25,8 +23,8 @@ const initializeGraphState = () => Annotation.Root({
         reducer: (_left: SecurityFindingsContextItem[], right: SecurityFindingsContextItem[]) => right,
         default: () => []
     }),
-    aiResponse: Annotation<AiResponseType | null>({
-        reducer: (_left: AiResponseType | null, right: AiResponseType | null) => right,
+    aiResponse: Annotation<string | null>({
+        reducer: (_left: string | null, right: string | null) => right,
         default: () => null
     })
 });
@@ -37,10 +35,10 @@ export type GraphStateType = ReturnType<typeof initializeGraphState>["State"];
 class Workflow {
     private workflow: any = null;
 
-    private GraphState = initializeGraphState();
+    private graphState = initializeGraphState();
 
     private initializeWorkflow() {
-        const graphBuilder = new StateGraph(this.GraphState);
+        const graphBuilder = new StateGraph(this.graphState);
         this.workflow = graphBuilder
             .addNode("buildAgentContext", BuildAgentContext.callNode)
             .addNode("prCommentPublishGithub", PrCommentPublishGithub.callNode)

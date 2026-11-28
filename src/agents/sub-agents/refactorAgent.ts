@@ -23,10 +23,7 @@ class RefactorAgent {
             ])
 
         return {
-            aiResponse: {
-                agent: "refactor",
-                response: result
-            },
+            aiResponse: result
         };
     }
 }
