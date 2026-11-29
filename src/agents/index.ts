@@ -1,26 +1,27 @@
 import { AgentSlug, GithubWebhookPayload } from "../types";
-import Workflow from "./workflow";
+import workflow, { WorkflowGraph } from "./workflow";
 
 class CodeReviewAgent {
+    private static app: ReturnType<WorkflowGraph["compile"]> | null = null;
 
-    private static workflow: any = null;
+    private static initAgentApp() {
+        const workflowInstance = workflow.buildWorkflow();
+        this.app = workflowInstance.compile();
+    }
 
-    private static initializeWorkflow() {
-        const workflow = new Workflow();
-        this.workflow = workflow.getWorkflow();
+    private static getAgentApp() {
+        if (!this.app) {
+            this.initAgentApp();
+        }
+        return this.app;
     }
 
     public static async callAgent(payload: GithubWebhookPayload, slug: AgentSlug = "/review") {
-        if (!this.workflow) {
-            this.initializeWorkflow();
-        }
-
-        const app = this.workflow.compile();
-
+        const app = this.getAgentApp();
         const invokeInput = { payload, slug };
 
         try {
-            await app.invoke(invokeInput, {
+            await app?.invoke(invokeInput, {
                 recursionLimit: 90,
             });
         } catch (error) {
